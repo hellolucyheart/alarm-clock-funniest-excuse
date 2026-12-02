@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The Alarm Clock's Funniest Excuse.
 
-The entry program for make.fun's "The Alarm Clock's Funniest Excuse"
-bounty. It writes exactly one line to /output/entry.txt: the excuse
-an alarm clock gives its owner for letting them sleep in.
+Entry program for make.fun's "The Alarm Clock's Funniest Excuse"
+bounty. Running it writes exactly one line to /output/entry.txt:
+the excuse an alarm clock gives its owner for letting them sleep in.
 
-The line is fixed, deterministic and written with no trailing newline,
+The line is fixed and deterministic, written with no trailing newline,
 so the file holds exactly the excuse and nothing else. It is 1-100
-characters, plain UTF-8 text, as the bounty gate requires.
+characters of plain UTF-8 text, as the bounty gate requires.
 
 The joke is a self-referential twist: the clock itself overslept,
 because even an alarm clock needs an alarm for its alarm. It is spoken
@@ -24,27 +24,47 @@ import os
 # The setup is ordinary (oversleeping) and the punchline is the last
 # word: the alarm itself needed an alarm. 62 characters, one line,
 # no trailing newline, well inside the 100-character gate.
-EXCUSE = (
+ALARM_CONFESSION = (
     "I overslept too \u2014 turns out I also need an alarm for my alarm."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
+DESTINATION = "/output/entry.txt"
+MIN_LENGTH = 1
+MAX_LENGTH = 100
+
+
+def build_excuse() -> str:
+    """Return the clock's excuse, exactly as it should be filed."""
+    return ALARM_CONFESSION
+
+
+def check_excuse(text: str) -> None:
+    """Enforce the bounty gate: one line, 1-100 characters, no padding."""
+    if not MIN_LENGTH <= len(text) <= MAX_LENGTH:
+        raise ValueError(
+            "excuse must be %d-%d characters, got %d"
+            % (MIN_LENGTH, MAX_LENGTH, len(text))
+        )
+    if text != text.strip():
+        raise ValueError("excuse must not start or end with whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("excuse must be a single line")
+
+
+def file_excuse(text: str, path: str = DESTINATION) -> None:
+    """Write the excuse to path with no trailing newline."""
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
 
 
 def main() -> None:
-    """Write the excuse to /output/entry.txt, exactly as it stands."""
-    if not 1 <= len(EXCUSE) <= 100:
-        raise ValueError(
-            "excuse must be 1-100 characters, got %d" % len(EXCUSE)
-        )
-    if EXCUSE != EXCUSE.strip():
-        raise ValueError("excuse must not start or end with whitespace")
-    if "\n" in EXCUSE or "\r" in EXCUSE:
-        raise ValueError("excuse must be a single line")
-
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
-        handle.write(EXCUSE)
+    """Validate the excuse, then file it to /output/entry.txt."""
+    excuse = build_excuse()
+    check_excuse(excuse)
+    file_excuse(excuse)
 
 
 if __name__ == "__main__":
